@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+  .checkin-wrapper {
+    max-width: 480px;
+    margin: 40px auto;
+    text-align: center;
+    font-family: "Inter", sans-serif;
+  }
+
+  .checkin-title {
+    font-size: 28px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    color: #333;
+  }
+
+  .checkin-subtitle {
+    font-size: 16px;
+    color: #555;
+    margin-bottom: 25px;
+  }
+
+  .mood-grid {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 25px;
+  }
+
+  .mood-btn {
+    width: 70px;
+    height: 70px;
+    border-radius: 15px;
+    border: none;
+    cursor: pointer;
+    font-size: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f2f2f2;
+    transition: all 0.2s ease;
+  }
+
+  .mood-btn:hover {
+    transform: scale(1.1);
+  }
+
+  .mood-btn.selected {
+    background: #a3d8ff;
+    box-shadow: 0 0 0 3px #2196f3 inset;
+  }
+
+  .kid-label {
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 15px;
+  }
+
+  .kid-input {
+    border-radius: 12px;
+    padding: 12px;
+    font-size: 16px;
+  }
+
+  button.submit-btn {
+    width: 100%;
+    margin-top: 20px;
+    padding: 12px;
+    border-radius: 12px;
+    border: none;
+    background: #4caf50;
+    color: white;
+    font-size: 18px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+
+  button.submit-btn:hover {
+    background: #43a047;
+  }
+
+  #status {
+    margin-top: 15px;
+    font-size: 16px;
+    font-weight: 600;
+  }
+</style>
+
+<div class="checkin-wrapper">
+  <div class="checkin-title">How Are You Feeling?</div>
+  <div class="checkin-subtitle">Tap the face that matches your mood today!</div>
+
+  <form id="checkin-form">
+
+    <div class="kid-label">Pick Your Mood</div>
+
+    <div class="mood-grid">
+      <button class="mood-btn" data-value="1">😢</button>
+      <button class="mood-btn" data-value="2">😕</button>
+      <button class="mood-btn" data-value="3">😐</button>
+      <button class="mood-btn" data-value="4">🙂</button>
+      <button class="mood-btn" data-value="5">😄</button>
+    </div>
+
+    <input type="hidden" id="mood">
+
+    <div class="kid-label">Want to tell us anything?</div>
+    <textarea id="notes" class="form-control kid-input" rows="3"
+      placeholder="You can write your thoughts here..."></textarea>
+
+    <div class="form-check mt-3">
+      <input type="checkbox" class="form-check-input" id="needHelp">
+      <label class="form-check-label" for="needHelp" style="font-size:16px;">
+        I want someone to check on me.
+      </label>
+    </div>
+
+    <div class="kid-label" style="margin-top:20px;">Who should see this?</div>
+    <select id="trustedAdult" class="form-select kid-input">
+      <option value="teacher">My teacher</option>
+      <option value="counselor">School counselor</option>
+      <option value="admin">School admin</option>
+    </select>
+
+    <button type="submit" class="submit-btn">Send Check-in</button>
+
+    <div id="status"></div>
+  </form>
+</div>
+
+<script>
+// Mood selection
+const moodButtons = document.querySelectorAll(".mood-btn");
+const moodInput = document.getElementById("mood");
+
+moodButtons.forEach(btn => {
+  btn.addEventListener("click", (e) => {
+    e.preventDefault();
+    moodButtons.forEach(b => b.classList.remove("selected"));
+    btn.classList.add("selected");
+    moodInput.value = btn.dataset.value;
+  });
+});
+
+document.getElementById("checkin-form").addEventListener("submit", async function(e){
+  e.preventDefault();
+  const status = document.getElementById("status");
+
+  if(!moodInput.value){
+    status.textContent = "Please pick a mood!";
+    status.style.color = "red";
+    return;
+  }
+
+  const payload = {
+    mood: parseInt(moodInput.value),
+    notes: document.getElementById("notes").value,
+    needHelp: document.getElementById("needHelp").checked,
+    trustedAdult: document.getElementById("trustedAdult").value
+  };
+
+  status.textContent = "Sending...";
+  status.style.color = "#555";
+
+  try{
+    const res = await fetch("/api/wellbeing/checkin", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify(payload)
+    });
+
+    if(!res.ok) throw new Error();
+
+    status.textContent = "Thanks! Your feelings were sent 💛";
+    status.style.color = "#4caf50";
+
+    // Optional: reset UI
+    moodButtons.forEach(b => b.classList.remove("selected"));
+    moodInput.value = "";
+    document.getElementById("notes").value = "";
+
+  }catch(e){
+    status.textContent = "Something went wrong. Try again?";
+    status.style.color = "red";
+  }
+});
+</script>
+{% endblock %}
